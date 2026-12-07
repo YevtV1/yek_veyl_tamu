@@ -49,7 +49,7 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .feature{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:22px;margin-bottom:24px}
 .quote{padding:6px 0 26px;border-bottom:1px solid var(--line);margin-bottom:24px}
 .quote blockquote{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.5rem;line-height:1.35;color:var(--accent2)}
-.post{padding:16px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.post{padding:14px 16px;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;cursor:pointer}
 .post:hover h3{color:var(--accent)}
 .post h3{font-size:1.5rem;margin-top:2px}
 .post.big h3{font-size:2rem}
@@ -139,6 +139,11 @@ function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
 function lower(s){ return String(s).toLocaleLowerCase('tr'); }
 function dateOf(p){ return (p.created_at || '').slice(0,10); }
+var CAT_RGB = {'Tarih':'63,127,191','Edebiyat':'235,130,50','Şiir':'64,200,200','Felsefe':'47,154,110','Siyaset':'176,140,230'};
+function tint(cat){
+  if (cat === 'Söz') return 'background:#ffffff;color:#1f1b16';
+  var c = CAT_RGB[cat]; return c ? 'background:rgba('+c+',.22)' : '';
+}
 
 /* ---- Oturum ---- */
 function getSession(){
@@ -198,7 +203,7 @@ function renderChips(){
 
 function card(p, big){
   var ex = p.body.slice(0,140) + (p.body.length > 140 ? '…' : '');
-  return '<article class="post'+(big?' big':'')+'" role="button" tabindex="0" data-id="'+p.id+'">'
+  return '<article class="post'+(big?' big':'')+'" style="'+tint(p.cat)+'" role="button" tabindex="0" data-id="'+p.id+'">'
     + '<p class="meta">'+esc(p.cat)+' · '+esc(dateOf(p))+'</p>'
     + '<h3>'+esc(p.title)+'</h3>'
     + '<p class="excerpt">'+esc(ex)+'</p></article>';
@@ -218,7 +223,7 @@ function renderHome(){
 
   var featured = posts.filter(function(p){ return p.featured; })[0];
   $('featured').innerHTML = (!filtering && featured)
-    ? '<div class="feature"><p class="label">Haftanın yazısı</p>'
+    ? '<div class="feature" style="background:rgba(201,162,39,.35)"><p class="label">Haftanın yazısı</p>'
       + '<h3 style="font-size:2rem">'+esc(featured.title)+'</h3>'
       + '<p class="meta">'+esc(featured.cat)+' · '+esc(dateOf(featured))+'</p>'
       + '<div class="body">'+esc(splitSentences(featured.body, 4).head)+'</div>'
