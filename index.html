@@ -118,7 +118,8 @@ textarea{min-height:260px;resize:vertical}
       <div class="row">
         <button class="btn green" id="pub" type="button">Yayımla</button>
         <button class="btn danger" id="del" type="button">Sil</button>
-        <button class="btn primary" id="feat" type="button">Öne çıkanlara koy</button>
+        <button class="btn primary" id="feat" type="button">Haftanın yazısı yap</button>
+        <button class="btn" id="qot" type="button">Haftanın sözü yap</button>
         <button class="btn" id="new" type="button">Yeni yazı</button>
       </div>
       <p class="msg" id="fmsg"></p>
@@ -197,9 +198,10 @@ async function write(fn){
 }
 
 /* ---- Görünümler ---- */
-function show(v){
+var homeScrollY = 0;
+function show(v, keep){
   ['home','read','editor'].forEach(function(n){ $(n).hidden = (n !== v); });
-  window.scrollTo(0,0);
+  if (!keep) window.scrollTo(0,0);
 }
 
 /* ---- Ana sayfa ---- */
@@ -244,7 +246,7 @@ function renderHome(){
       + '</div>'
     : '';
 
-  var soz = posts.filter(function(p){ return p.cat === 'Söz'; })[0];
+  var soz = posts.filter(function(p){ return p.quote; })[0];
   $('quote').innerHTML = (!filtering && soz)
     ? '<section class="quote"><p class="label">Haftanın sözü</p><blockquote>'+esc(soz.body)+'</blockquote></section>'
     : '';
@@ -267,6 +269,7 @@ function openPost(id){
   $('rtitle').textContent = p.title;
   $('rbody').innerHTML = linkify(p.body);
   $('read').style.cssText = tint(p.cat) + ';padding:18px 16px;border-radius:8px';
+  homeScrollY = window.scrollY;
   show('read');
 }
 
@@ -290,7 +293,7 @@ function fillForm(p){
 function renderEditorList(){
   $('ed-list').innerHTML = posts.length
     ? posts.map(function(p){
-        return '<button type="button" data-ed="'+p.id+'">'+(p.featured?'★ ':'')+esc(p.title)+' <span class="meta">— '+esc(p.cat)+'</span></button>';
+        return '<button type="button" data-ed="'+p.id+'">'+(p.featured?'★ ':'')+(p.quote?'❝ ':'')+esc(p.title)+' <span class="meta">— '+esc(p.cat)+'</span></button>';
       }).join('')
     : '<p class="empty">Henüz yazı yok.</p>';
 }
@@ -362,6 +365,17 @@ async function feature(){
   await loadPosts();
 }
 
+async function quote(){
+  if (!editing){ setMsg('Önce yazıyı yayımlayın.', true); return; }
+  var ok = await write(async function(){
+    await api('/rest/v1/posts?id=gt.0', {method:'PATCH', body: JSON.stringify({quote:false}), headers:{Prefer:'return=minimal'}});
+    await api('/rest/v1/posts?id=eq.'+editing, {method:'PATCH', body: JSON.stringify({quote:true}), headers:{Prefer:'return=minimal'}});
+  });
+  if (!ok) return;
+  setMsg('Haftanın sözü olarak seçildi.');
+  await loadPosts();
+}
+
 async function del(){
   if (!editing){ fillForm(null); return; }
   if (!armed){
@@ -424,7 +438,7 @@ function openFromEvent(e){
 $('home').addEventListener('click', openFromEvent);
 $('home').addEventListener('keydown', function(e){ if (e.key === 'Enter') openFromEvent(e); });
 $('home-btn').addEventListener('click', function(){ show('home'); loadPosts(); });
-$('back').addEventListener('click', function(){ show('home'); loadPosts(); });
+$('back').addEventListener('click', function(){ show('home', true); window.scrollTo(0, homeScrollY); loadPosts(); });
 $('eback').addEventListener('click', function(){ show('home'); loadPosts(); });
 $('edit-btn').addEventListener('click', showEditor);
 $('lbtn').addEventListener('click', login);
@@ -434,6 +448,7 @@ $('pub').addEventListener('click', publish);
 $('del').addEventListener('click', del);
 $('imgfile').addEventListener('change', addImage);
 $('feat').addEventListener('click', feature);
+$('qot').addEventListener('click', quote);
 $('new').addEventListener('click', function(){ fillForm(null); });
 $('ed-list').addEventListener('click', function(e){
   var b = e.target.closest('[data-ed]'); if (!b) return;
