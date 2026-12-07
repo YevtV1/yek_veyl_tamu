@@ -93,7 +93,10 @@ textarea{min-height:260px;resize:vertical}
     <button class="btn" id="back" type="button">← Geri dön</button>
     <p class="meta" id="rmeta" style="margin-top:22px"></p>
     <h2 id="rtitle" style="font-size:2.4rem;margin-top:6px"></h2>
+    <div id="rmusic"></div>
     <div class="body" id="rbody"></div>
+    <div class="row" id="ractions" style="margin-top:22px"></div>
+    <p class="msg" id="amsg"></p>
   </section>
 
   <section id="editor" hidden>
@@ -114,6 +117,7 @@ textarea{min-height:260px;resize:vertical}
       <div class="field"><span>Başlık</span><input id="t" type="text"></div>
       <div class="field"><span>Kategori</span><select id="c"></select></div>
       <div class="field"><span>Metin</span><textarea id="b"></textarea></div>
+      <div class="field"><span>Müzik (YouTube linki, isteğe bağlı)</span><input id="m" type="url" placeholder="https://www.youtube.com/watch?v=..."></div>
       <div class="row"><label class="btn" for="imgfile" style="cursor:pointer">+ Resim ekle</label><input id="imgfile" type="file" accept="image/*" hidden></div>
       <div class="row">
         <button class="btn green" id="pub" type="button">Yayımla</button>
@@ -187,6 +191,8 @@ async function loadPosts(){
   }
   renderHome();
   renderEditorList();
+  var hm = location.hash.match(/^#y(\d+)$/);
+  if (hm && !openedFromHash){ openedFromHash = true; openPost(Number(hm[1])); }
 }
 
 async function write(fn){
@@ -269,6 +275,9 @@ function openPost(id){
   $('rtitle').textContent = p.title;
   $('rbody').innerHTML = linkify(p.body);
   $('read').style.cssText = tint(p.cat) + ';padding:18px 16px;border-radius:8px';
+  renderMusic(p);
+  renderActions(p);
+  history.replaceState(null, '', location.pathname + '#y' + p.id);
   homeScrollY = window.scrollY;
   show('read');
 }
@@ -285,6 +294,7 @@ function fillForm(p){
   $('t').value = p ? p.title : '';
   $('c').value = p ? p.cat : CATS[0];
   $('b').value = p ? p.body : '';
+  $('m').value = (p && p.music) || '';
   disarm();
   setMsg('');
   renderEditorList();
@@ -339,7 +349,7 @@ async function publish(){
   var title = $('t').value.trim();
   var body = $('b').value.trim();
   if (!title || !body){ setMsg('Başlık ve metin boş olamaz.', true); return; }
-  var data = {title: title, cat: $('c').value, body: body};
+  var data = {title: title, cat: $('c').value, body: body, music: $('m').value.trim() || null};
   var ok = await write(async function(){
     if (editing){
       await api('/rest/v1/posts?id=eq.'+editing, {method:'PATCH', body: JSON.stringify(data), headers:{Prefer:'return=minimal'}});
@@ -421,6 +431,83 @@ async function addImage(e){
   }
 }
 
+/* ---- Müzik ---- */
+var current = null;
+var openedFromHash = false;
+function ytId(u){
+  var m = String(u || '').match(/(?:youtu\.be\/|v=|embed\/|shorts\/)([A-Za-z0-9_-]{6,})/);
+  return m ? m[1] : '';
+}
+function renderMusic(p){
+  current = p;
+  var can = logged();
+  var el = $('rmusic');
+  if (!p.music && !can){ el.innerHTML = ''; return; }
+  el.innerHTML = '<div class="row" style="margin:14px 0 0;align-items:center">'
+    + (p.music ? '<button class="btn" id="mtoggle" type="button">♪ Müzik aç</button>' : '')
+    + (can ? '<button class="btn" id="mmore" type="button" aria-label="Müzik ayarları">⋮</button>' : '')
+    + '</div>'
+    + '<div id="mplayer" hidden style="margin-top:10px"></div>'
+    + (can ? '<div id="mpanel" class="panel" hidden style="margin-top:10px"><div class="field"><span>Müzik linki (YouTube)</span><input id="minput" type="url" value="'+esc(p.music || '')+'"></div><div class="row"><button class="btn primary" id="msave" type="button">Kaydet</button><button class="btn" id="mclear" type="button">Müziği kaldır</button></div><p class="msg" id="mmsg"></p></div>' : '');
+  if ($('mtoggle')) $('mtoggle').addEventListener('click', toggleMusic);
+  if ($('mmore')) $('mmore').addEventListener('click', function(){ $('mpanel').hidden = !$('mpanel').hidden; });
+  if ($('msave')) $('msave').addEventListener('click', function(){ saveMusic($('minput').value.trim()); });
+  if ($('mclear')) $('mclear').addEventListener('click', function(){ saveMusic(''); });
+}
+function toggleMusic(){
+  var pl = $('mplayer'), btn = $('mtoggle');
+  if (!pl.hidden){ pl.hidden = true; pl.innerHTML = ''; btn.textContent = '♪ Müzik aç'; return; }
+  var id = ytId(current.music);
+  if (!id){ pl.innerHTML = '<p class="msg err">Bağlantı tanınmadı. YouTube linkini kontrol edin.</p>'; pl.hidden = false; return; }
+  pl.innerHTML = '<iframe width="100%" height="200" src="https://www.youtube.com/embed/'+id+'?autoplay=1" title="Müzik" allow="autoplay; encrypted-media" allowfullscreen style="border:0;border-radius:8px;max-width:100%"></iframe>';
+  pl.hidden = false;
+  btn.textContent = '♪ Müziği kapat';
+}
+async function saveMusic(v){
+  var id = current.id;
+  try{
+    await api('/rest/v1/posts?id=eq.'+id, {method:'PATCH', body: JSON.stringify({music: v || null}), headers:{Prefer:'return=minimal'}});
+    current.music = v || null;
+    var p = posts.filter(function(x){ return x.id === id; })[0];
+    if (p) p.music = current.music;
+    renderMusic(current);
+    $('mpanel').hidden = false;
+    $('mmsg').textContent = 'Kaydedildi.';
+  }catch(e){
+    if ($('mmsg')){ $('mmsg').className = 'msg err'; $('mmsg').textContent = 'Kaydedilemedi: ' + String(e.message).slice(0,200); }
+  }
+}
+
+/* ---- Kopyala / Paylaş ---- */
+function fallbackCopy(t){
+  var ta = document.createElement('textarea');
+  ta.value = t; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  var ok = false;
+  try{ ok = document.execCommand('copy'); }catch(e){}
+  document.body.removeChild(ta);
+  return ok;
+}
+function copyText(t){
+  if (navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(t).then(function(){ return true; }, function(){ return fallbackCopy(t); });
+  }
+  return Promise.resolve(fallbackCopy(t));
+}
+function amsg(t, err){ $('amsg').textContent = t; $('amsg').className = 'msg' + (err ? ' err' : ''); }
+function renderActions(p){
+  $('amsg').textContent = '';
+  $('ractions').innerHTML = '<button class="btn" id="copy" type="button">Kopyala</button><button class="btn" id="share" type="button">Paylaş</button>';
+  $('copy').addEventListener('click', function(){
+    copyText(p.title + '\n\n' + p.body).then(function(ok){ amsg(ok ? 'Yazı kopyalandı.' : 'Kopyalanamadı, metni elle seçin.', !ok); });
+  });
+  $('share').addEventListener('click', function(){
+    var url = location.origin + location.pathname + '#y' + p.id;
+    if (navigator.share){ navigator.share({title: p.title, url: url}).catch(function(){}); return; }
+    copyText(url).then(function(ok){ amsg(ok ? 'Yazının bağlantısı kopyalandı.' : 'Kopyalanamadı: ' + url, !ok); });
+  });
+}
+
 /* ---- Olaylar ---- */
 fillCats();
 loadPosts();
@@ -438,7 +525,7 @@ function openFromEvent(e){
 $('home').addEventListener('click', openFromEvent);
 $('home').addEventListener('keydown', function(e){ if (e.key === 'Enter') openFromEvent(e); });
 $('home-btn').addEventListener('click', function(){ show('home'); loadPosts(); });
-$('back').addEventListener('click', function(){ show('home', true); window.scrollTo(0, homeScrollY); loadPosts(); });
+$('back').addEventListener('click', function(){ show('home', true); window.scrollTo(0, homeScrollY); history.replaceState(null, '', location.pathname); loadPosts(); });
 $('eback').addEventListener('click', function(){ show('home'); loadPosts(); });
 $('edit-btn').addEventListener('click', showEditor);
 $('lbtn').addEventListener('click', login);
