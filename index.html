@@ -38,6 +38,8 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .btn:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .intro{font-style:italic;color:var(--muted);margin:0 0 18px;font-size:1.05rem}
+.fold summary{cursor:pointer;color:var(--accent);font-size:1rem;padding:6px 0;list-style:none}
+.fold summary::-webkit-details-marker{display:none}
 .contact{font-size:.9rem;color:var(--muted);margin:-8px 0 22px}
 .contact a{color:var(--accent)}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 24px}
@@ -202,6 +204,13 @@ function card(p, big){
     + '<p class="excerpt">'+esc(ex)+'</p></article>';
 }
 
+function splitSentences(t, n){
+  var parts = String(t).match(/[^.!?]+[.!?]+["”»)]*\s*/g) || [];
+  var headRaw = parts.slice(0, n).join('');
+  if (!headRaw) return {head: String(t), rest: ''};
+  return {head: headRaw.trim(), rest: String(t).slice(headRaw.length).trim()};
+}
+
 function renderHome(){
   renderChips();
   var q = lower(($('q').value || '').trim());
@@ -212,7 +221,11 @@ function renderHome(){
     ? '<div class="feature"><p class="label">Haftanın yazısı</p>'
       + '<h3 style="font-size:2rem">'+esc(featured.title)+'</h3>'
       + '<p class="meta">'+esc(featured.cat)+' · '+esc(dateOf(featured))+'</p>'
-      + '<div class="body">'+esc(featured.body)+'</div></div>'
+      + '<div class="body">'+esc(splitSentences(featured.body, 4).head)+'</div>'
+      + (splitSentences(featured.body, 4).rest
+          ? '<details class="fold"><summary>Yazıyı aç / kapat</summary><div class="body">'+esc(splitSentences(featured.body, 4).rest)+'</div></details>'
+          : '')
+      + '</div>'
     : '';
 
   var soz = posts.filter(function(p){ return p.cat === 'Söz'; })[0];
