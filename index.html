@@ -226,11 +226,19 @@ function renderChips(){
 
 function card(p, big){
   var txt = p.body.replace(/https?:\/\/\S+/g, '').trim();
-  var ex = txt.slice(0,140) + (txt.length > 140 ? '…' : '');
+  var q = ($('q').value || '').trim();
+  var idx = q ? lower(txt).indexOf(lower(q)) : -1;
+  var ex;
+  if (idx > 140){
+    var s = Math.max(0, idx - 50), e = Math.min(txt.length, idx + q.length + 90);
+    ex = (s > 0 ? '…' : '') + txt.slice(s, e) + (e < txt.length ? '…' : '');
+  } else {
+    ex = txt.slice(0,140) + (txt.length > 140 ? '…' : '');
+  }
   return '<article class="post'+(big?' big':'')+'" style="'+tint(p.cat)+'" role="button" tabindex="0" data-id="'+p.id+'">'
     + '<p class="meta">'+esc(p.cat)+' · '+esc(dateOf(p))+'</p>'
-    + '<h3>'+esc(p.title)+'</h3>'
-    + '<p class="excerpt">'+esc(ex)+'</p></article>';
+    + '<h3>'+hiliteText(p.title, q)+'</h3>'
+    + '<p class="excerpt">'+hiliteText(ex, q)+'</p></article>';
 }
 
 function splitSentences(t, n){
@@ -286,6 +294,8 @@ function openPost(id){
   history.replaceState(null, '', location.pathname + '#y' + p.id);
   homeScrollY = window.scrollY;
   show('read');
+  var firstHit = document.querySelector('#read .hl');
+  if (firstHit) firstHit.scrollIntoView({block: 'center'});
 }
 
 /* ---- Editör ---- */
