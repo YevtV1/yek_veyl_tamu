@@ -42,6 +42,7 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .fold summary::-webkit-details-marker{display:none}
 .contact{font-size:.9rem;color:var(--muted);margin:-8px 0 22px}
 .contact a{color:var(--accent)}
+.body a{color:var(--accent);word-break:break-all}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 24px}
 .chip{border:1px solid var(--line);background:transparent;color:var(--muted);padding:5px 12px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--accent2);border-color:transparent;color:#fff}
@@ -140,6 +141,11 @@ function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'
 function lower(s){ return String(s).toLocaleLowerCase('tr'); }
 function dateOf(p){ return (p.created_at || '').slice(0,10); }
 var CAT_RGB = {'Tarih':'63,127,191','Edebiyat':'235,130,50','Şiir':'64,200,200','Felsefe':'47,154,110','Siyaset':'176,140,230'};
+function linkify(s){
+  return esc(s).replace(/(https?:\/\/[^\s<]+?)([.,;:!?)]*)(\s|$)/g, function(m, u, p, e){
+    return '<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'+p+e;
+  });
+}
 function tint(cat){
   if (cat === 'Söz') return 'background:#ffffff;color:#1f1b16';
   var c = CAT_RGB[cat]; return c ? 'background:rgba('+c+',.22)' : '';
@@ -226,9 +232,9 @@ function renderHome(){
     ? '<div class="feature" style="background:rgba(201,162,39,.35)"><p class="label">Haftanın yazısı</p>'
       + '<h3 style="font-size:2rem">'+esc(featured.title)+'</h3>'
       + '<p class="meta">'+esc(featured.cat)+' · '+esc(dateOf(featured))+'</p>'
-      + '<div class="body">'+esc(splitSentences(featured.body, 4).head)+'</div>'
+      + '<div class="body">'+linkify(splitSentences(featured.body, 4).head)+'</div>'
       + (splitSentences(featured.body, 4).rest
-          ? '<details class="fold"><summary>Yazıyı aç / kapat</summary><div class="body">'+esc(splitSentences(featured.body, 4).rest)+'</div></details>'
+          ? '<details class="fold"><summary>Yazıyı aç / kapat</summary><div class="body">'+linkify(splitSentences(featured.body, 4).rest)+'</div></details>'
           : '')
       + '</div>'
     : '';
@@ -254,7 +260,7 @@ function openPost(id){
   if (!p) return;
   $('rmeta').textContent = p.cat + ' · ' + dateOf(p);
   $('rtitle').textContent = p.title;
-  $('rbody').textContent = p.body;
+  $('rbody').innerHTML = linkify(p.body);
   show('read');
 }
 
