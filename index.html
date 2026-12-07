@@ -6,7 +6,7 @@
 <title>Lyoiniox | Yazı Odası</title>
 <meta name="description" content="Lyoiniox'un yazı odası: tarih, edebiyat, şiir, söz, felsefe ve siyaset üzerine yazılar.">
 <meta name="google-site-verification" content="K7BgT0Z4PFzAKPr1eCMPzsm9nKOFvpj5pxPQ0RLv3Ng">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Source+Serif+4:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Source+Serif+4:wght@400;600&family=Bebas+Neue&display=swap">
 <style>
 :root{
   --bg:#f3efe6;--fg:#1f1b16;--muted:#6b6358;--line:#d9d1c2;--card:#fbf9f4;
@@ -37,10 +37,12 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .btn.danger{color:var(--danger);border-color:var(--danger)}
 .btn:disabled{opacity:.6;cursor:wait}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.intro{font-style:italic;color:var(--muted);margin:0 0 18px;font-size:1.05rem}
+.intro{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:1.25rem;line-height:1.4;color:var(--fg);margin:0 0 4px}
 .fold summary{cursor:pointer;color:var(--accent);font-size:1rem;padding:6px 0;list-style:none}
 .fold summary::-webkit-details-marker{display:none}
-.contact{font-size:.9rem;color:var(--muted);margin:-8px 0 22px}
+.contact{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;font-size:1.25rem;color:var(--fg);margin:0 0 4px}
+.contact2{font-weight:600;font-size:1rem;color:var(--muted);margin:0 0 14px}
+.note{font-weight:400;font-size:.9rem;color:var(--muted);margin:0 0 22px}
 .contact a{color:var(--accent)}
 .body a{color:var(--accent);word-break:break-all}
 .pimg{display:block;max-width:100%;height:auto;border-radius:6px;margin:10px 0}
@@ -82,7 +84,9 @@ textarea{min-height:260px;resize:vertical}
 
   <section id="home">
     <p class="intro">Yazıyorum işte. Varsayımcı bir emperyalistim.</p>
-    <p class="contact">Lyoiniox · İletişim: lyoinioxlionli@gmail.com<br>Instagram: <a href="https://www.instagram.com/lyoiniox" target="_blank" rel="noopener">@lyoiniox</a></p>
+    <p class="contact">Lyoiniox · İletişim: lyoinioxlionli@gmail.com</p>
+    <p class="contact2">Instagram: <a href="https://www.instagram.com/lyoiniox" target="_blank" rel="noopener">@lyoiniox</a></p>
+    <p class="note">Sitedeki tüm yazılar, sözler, yorumlar ve eserler bana aittir.</p>
     <div class="chips" id="chips"></div>
     <div id="featured"></div>
     <div id="quote"></div>
