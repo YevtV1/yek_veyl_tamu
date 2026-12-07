@@ -61,6 +61,7 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .excerpt{margin:6px 0 0;color:var(--muted)}
 .body{white-space:pre-wrap;font-size:1.05rem;max-width:65ch;margin-top:18px}
 .empty{color:var(--muted);font-style:italic;padding:20px 0}
+.hl{background:#d93030;color:#fff;font-weight:700;border-radius:4px;padding:0 4px}
 .panel{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:20px}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .field span{font-size:.85rem;color:var(--muted)}
@@ -276,8 +277,9 @@ function openPost(id){
   var p = posts.filter(function(x){ return x.id === id; })[0];
   if (!p) return;
   $('rmeta').textContent = p.cat + ' · ' + dateOf(p);
-  $('rtitle').textContent = p.title;
-  $('rbody').innerHTML = linkify(p.body);
+  var q = ($('q').value || '').trim();
+  $('rtitle').innerHTML = hiliteText(p.title, q);
+  $('rbody').innerHTML = hiliteBody(p.body, q);
   $('read').style.cssText = tint(p.cat) + ';padding:18px 16px;border-radius:8px';
   renderMusic(p);
   renderActions(p);
@@ -433,6 +435,27 @@ async function addImage(e){
   }catch(err){
     setMsg('Resim yüklenemedi: ' + String(err.message).slice(0, 200), true);
   }
+}
+
+/* ---- Arama vurgusu ---- */
+function escRe(s){ return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
+function hiliteText(t, q){
+  if (!q) return esc(t);
+  var re = new RegExp(escRe(q), 'gi'), out = '', last = 0, m;
+  while ((m = re.exec(t))){
+    out += esc(t.slice(last, m.index)) + '<mark class="hl">' + esc(m[0]) + '</mark>';
+    last = m.index + m[0].length;
+  }
+  return out + esc(t.slice(last));
+}
+function hiliteBody(t, q){
+  if (!q) return linkify(t);
+  var re = new RegExp(escRe(q), 'gi'), out = '', last = 0, m;
+  while ((m = re.exec(t))){
+    out += linkify(t.slice(last, m.index)) + '<mark class="hl">' + esc(m[0]) + '</mark>';
+    last = m.index + m[0].length;
+  }
+  return out + linkify(t.slice(last));
 }
 
 /* ---- Müzik ---- */
