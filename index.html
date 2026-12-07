@@ -43,13 +43,14 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .contact{font-size:.9rem;color:var(--muted);margin:-8px 0 22px}
 .contact a{color:var(--accent)}
 .body a{color:var(--accent);word-break:break-all}
+.pimg{display:block;max-width:100%;height:auto;border-radius:6px;margin:10px 0}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 24px}
 .chip{border:1px solid var(--line);background:transparent;color:var(--muted);padding:5px 12px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer}
 .chip[aria-pressed="true"]{background:var(--accent2);border-color:transparent;color:#fff}
 .label{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
 .feature{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:22px;margin-bottom:24px}
 .quote{padding:6px 0 26px;border-bottom:1px solid var(--line);margin-bottom:24px}
-.quote blockquote{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.5rem;line-height:1.35;color:var(--accent2)}
+.quote blockquote{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.5rem;line-height:1.35;color:#c9a227}
 .post{padding:14px 16px;border:1px solid var(--line);border-radius:8px;margin-bottom:12px;cursor:pointer}
 .post:hover h3{color:var(--accent)}
 .post h3{font-size:1.5rem;margin-top:2px}
@@ -113,6 +114,7 @@ textarea{min-height:260px;resize:vertical}
       <div class="field"><span>Başlık</span><input id="t" type="text"></div>
       <div class="field"><span>Kategori</span><select id="c"></select></div>
       <div class="field"><span>Metin</span><textarea id="b"></textarea></div>
+      <div class="row"><label class="btn" for="imgfile" style="cursor:pointer">+ Resim ekle</label><input id="imgfile" type="file" accept="image/*" hidden></div>
       <div class="row">
         <button class="btn green" id="pub" type="button">Yayımla</button>
         <button class="btn danger" id="del" type="button">Sil</button>
@@ -143,6 +145,7 @@ function dateOf(p){ return (p.created_at || '').slice(0,10); }
 var CAT_RGB = {'Tarih':'63,127,191','Edebiyat':'235,130,50','Şiir':'64,200,200','Felsefe':'47,154,110','Siyaset':'176,140,230'};
 function linkify(s){
   return esc(s).replace(/(https?:\/\/[^\s<]+?)([.,;:!?)]*)(\s|$)/g, function(m, u, p, e){
+    if (/\.(jpe?g|png|gif|webp)(\?|$)/i.test(u)) return '<img class="pimg" src="'+u+'" alt="" loading="lazy">'+p+e;
     return '<a href="'+u+'" target="_blank" rel="noopener">'+u+'</a>'+p+e;
   });
 }
@@ -203,12 +206,14 @@ function show(v){
 function renderChips(){
   var all = ['Tümü'].concat(CATS);
   $('chips').innerHTML = all.map(function(c){
-    return '<button class="chip" type="button" data-cat="'+esc(c)+'" aria-pressed="'+(c===currentCat)+'">'+esc(c)+'</button>';
+    var n = c === 'Tümü' ? posts.length : posts.filter(function(p){ return p.cat === c; }).length;
+    return '<button class="chip" type="button" data-cat="'+esc(c)+'" aria-pressed="'+(c===currentCat)+'">'+esc(c)+' ('+n+')</button>';
   }).join('');
 }
 
 function card(p, big){
-  var ex = p.body.slice(0,140) + (p.body.length > 140 ? '…' : '');
+  var txt = p.body.replace(/https?:\/\/\S+/g, '').trim();
+  var ex = txt.slice(0,140) + (txt.length > 140 ? '…' : '');
   return '<article class="post'+(big?' big':'')+'" style="'+tint(p.cat)+'" role="button" tabindex="0" data-id="'+p.id+'">'
     + '<p class="meta">'+esc(p.cat)+' · '+esc(dateOf(p))+'</p>'
     + '<h3>'+esc(p.title)+'</h3>'
@@ -373,6 +378,34 @@ async function del(){
   await loadPosts();
 }
 
+/* ---- Resim yükleme ---- */
+async function addImage(e){
+  var f = e.target.files[0];
+  e.target.value = '';
+  if (!f) return;
+  setMsg('Resim yükleniyor…');
+  var ext = ((f.name.split('.').pop() || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '')) || 'jpg';
+  var name = Date.now() + '-' + Math.random().toString(36).slice(2, 8) + '.' + ext;
+  try{
+    var s = getSession();
+    if (!s) throw new Error('Oturum yok, çıkış yapıp tekrar giriş yapın.');
+    var r = await fetch(SUPABASE_URL + '/storage/v1/object/resimler/' + name, {
+      method: 'POST',
+      headers: {apikey: SUPABASE_KEY, Authorization: 'Bearer ' + s.token, 'Content-Type': f.type || 'image/jpeg'},
+      body: f
+    });
+    if (!r.ok) throw new Error(await r.text());
+    var url = SUPABASE_URL + '/storage/v1/object/public/resimler/' + name;
+    var b = $('b');
+    var pos = (b.selectionStart != null) ? b.selectionStart : b.value.length;
+    var before = b.value.slice(0, pos), after = b.value.slice(pos);
+    b.value = before + (before && !before.endsWith('\n') ? '\n' : '') + url + '\n' + after;
+    setMsg('Resim metne eklendi. Yayımlamayı unutmayın.');
+  }catch(err){
+    setMsg('Resim yüklenemedi: ' + String(err.message).slice(0, 200), true);
+  }
+}
+
 /* ---- Olaylar ---- */
 fillCats();
 loadPosts();
@@ -398,6 +431,7 @@ $('lpass').addEventListener('keydown', function(e){ if (e.key === 'Enter') login
 $('logout').addEventListener('click', logout);
 $('pub').addEventListener('click', publish);
 $('del').addEventListener('click', del);
+$('imgfile').addEventListener('change', addImage);
 $('feat').addEventListener('click', feature);
 $('new').addEventListener('click', function(){ fillForm(null); });
 $('ed-list').addEventListener('click', function(e){
