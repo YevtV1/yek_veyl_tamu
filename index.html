@@ -158,6 +158,7 @@ async function loadPosts(){
   }catch(e){
     posts = [];
     $('list').innerHTML = '<p class="empty">Yazılar yüklenemedi. Sayfayı yenileyin.</p>';
+    $('ed-list').innerHTML = '<p class="msg err">Hata: '+esc(String(e.message).slice(0,300))+'</p>';
     return;
   }
   renderHome();
@@ -167,7 +168,7 @@ async function loadPosts(){
 async function write(fn){
   try{ await fn(); return true; }
   catch(e){
-    setMsg('İşlem başarısız. Oturum süresi dolmuş olabilir, çıkış yapıp tekrar giriş yapın.', true);
+    setMsg('Kaydedilemedi. Hata: ' + String(e.message).slice(0,300), true);
     return false;
   }
 }
