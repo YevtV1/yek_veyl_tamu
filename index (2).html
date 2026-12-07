@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Yazı Odası</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Source+Serif+4:wght@400;600&display=swap">
+<style>
+:root{
+  --bg:#f3efe6;--fg:#1f1b16;--muted:#6b6358;--line:#d9d1c2;--card:#fbf9f4;
+  --accent:#6a3fa0;--accent2:#2f7a5a;--danger:#a3324a;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16151a;--fg:#ece7dc;--muted:#a39c8f;--line:#38343f;--card:#1f1d25;
+    --accent:#b595e0;--accent2:#7fc4a0;--danger:#e07c93;color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#16151a;--fg:#ece7dc;--muted:#a39c8f;--line:#38343f;--card:#1f1d25;
+  --accent:#b595e0;--accent2:#7fc4a0;--danger:#e07c93;color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Source Serif 4",Georgia,serif;font-size:17px;line-height:1.65}
+.wrap{max-width:720px;margin:0 auto;padding:20px 16px 56px}
+h1,h2,h3,.brand{font-family:"Cormorant Garamond",Georgia,serif;font-weight:700;line-height:1.15;text-wrap:balance;margin:0}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+.brand{font-size:2rem;color:var(--fg);cursor:pointer;background:none;border:0;padding:0}
+.search{flex:1 1 220px;min-width:0;padding:10px 14px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--fg);font:inherit}
+.btn{border:1px solid var(--line);background:var(--card);color:var(--fg);padding:9px 16px;border-radius:999px;font:inherit;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:transparent;color:#fff}
+.btn.green{background:var(--accent2);border-color:transparent;color:#fff}
+.btn.danger{color:var(--danger);border-color:var(--danger)}
+.btn:disabled{opacity:.6;cursor:wait}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 24px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--muted);padding:5px 12px;border-radius:999px;font:inherit;font-size:.9rem;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--accent2);border-color:transparent;color:#fff}
+.label{font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.feature{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:22px;margin-bottom:24px}
+.quote{padding:6px 0 26px;border-bottom:1px solid var(--line);margin-bottom:24px}
+.quote blockquote{margin:0;font-family:"Cormorant Garamond",Georgia,serif;font-style:italic;font-size:1.5rem;line-height:1.35;color:var(--accent2)}
+.post{padding:16px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.post:hover h3{color:var(--accent)}
+.post h3{font-size:1.5rem;margin-top:2px}
+.post.big h3{font-size:2rem}
+.meta{font-size:.85rem;color:var(--muted);margin:0}
+.excerpt{margin:6px 0 0;color:var(--muted)}
+.body{white-space:pre-wrap;font-size:1.05rem;max-width:65ch;margin-top:18px}
+.empty{color:var(--muted);font-style:italic;padding:20px 0}
+.panel{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:20px}
+.field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
+.field span{font-size:.85rem;color:var(--muted)}
+input,textarea,select{font:inherit;color:var(--fg);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:10px 12px;width:100%;min-width:0}
+textarea{min-height:260px;resize:vertical}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.msg{min-height:1.4em;font-size:.9rem;color:var(--accent2);margin:10px 0 0}
+.msg.err{color:var(--danger)}
+.list-ed{margin-top:22px}
+.list-ed button{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:10px 0;color:var(--fg);font:inherit;cursor:pointer}
+.list-ed button:hover{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <button class="brand" id="home-btn" type="button">Yazı Odası</button>
+    <input class="search" id="q" type="search" placeholder="🔍 Arama yeri" aria-label="Yazılarda ara">
+    <button class="btn primary" id="edit-btn" type="button">+ Düzenle</button>
+  </header>
+
+  <section id="home">
+    <div class="chips" id="chips"></div>
+    <div id="featured"></div>
+    <div id="quote"></div>
+    <div id="list"><p class="empty">Yazılar yükleniyor…</p></div>
+  </section>
+
+  <section id="read" hidden>
+    <button class="btn" id="back" type="button">← Okumaya dön</button>
+    <p class="meta" id="rmeta" style="margin-top:22px"></p>
+    <h2 id="rtitle" style="font-size:2.4rem;margin-top:6px"></h2>
+    <div class="body" id="rbody"></div>
+  </section>
+
+  <section id="editor" hidden>
+    <div id="login" class="panel" hidden>
+      <p class="label">Giriş</p>
+      <input id="lemail" type="hidden" value="lyoinioxlionli@gmail.com">
+      <div class="field"><span>Şifre</span><input id="lpass" type="password" autocomplete="current-password"></div>
+      <div class="row"><button class="btn primary" id="lbtn" type="button">Giriş yap</button></div>
+      <p class="msg err" id="lmsg"></p>
+    </div>
+
+    <div id="form" class="panel" hidden>
+      <div class="row" style="justify-content:space-between;align-items:center;margin:0 0 12px">
+        <p class="label" style="margin:0">Editör</p>
+        <button class="btn" id="logout" type="button">Çıkış yap</button>
+      </div>
+      <div class="field"><span>Başlık</span><input id="t" type="text"></div>
+      <div class="field"><span>Kategori</span><select id="c"></select></div>
+      <div class="field"><span>Metin</span><textarea id="b"></textarea></div>
+      <div class="row">
+        <button class="btn green" id="pub" type="button">Yayımla</button>
+        <button class="btn danger" id="del" type="button">Sil</button>
+        <button class="btn primary" id="feat" type="button">Öne çıkanlara koy</button>
+        <button class="btn" id="new" type="button">Yeni yazı</button>
+      </div>
+      <p class="msg" id="fmsg"></p>
+      <p class="label" style="margin-top:22px">Yazılar</p>
+      <div class="list-ed" id="ed-list"></div>
+    </div>
+  </section>
+</div>
+
+<script>
+var SUPABASE_URL = 'https://wpydltyzmdzoubnaocod.supabase.co';
+var SUPABASE_KEY = 'sb_publishable_hqNcgwAqgkDxpHch_qmkTw_zk_QPs35';
+var CATS = ['Tarih','Edebiyat','Şiir','Söz','Felsefe','Siyaset'];
+
+var posts = [];
+var currentCat = 'Tümü';
+var editing = null;
+var armed = false;
+
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+function lower(s){ return String(s).toLocaleLowerCase('tr'); }
+function dateOf(p){ return (p.created_at || '').slice(0,10); }
+
+/* ---- Oturum ---- */
+function getSession(){
+  try{
+    var s = JSON.parse(localStorage.getItem('yo-session'));
+    return (s && s.exp > Date.now()) ? s : null;
+  }catch(e){ return null; }
+}
+function logged(){ return !!getSession(); }
+
+/* ---- Veritabanı istekleri ---- */
+async function api(path, opts){
+  opts = opts || {};
+  var headers = Object.assign({apikey: SUPABASE_KEY, 'Content-Type': 'application/json'}, opts.headers || {});
+  var s = getSession();
+  if (s) headers.Authorization = 'Bearer ' + s.token;
+  var r = await fetch(SUPABASE_URL + path, {method: opts.method || 'GET', headers: headers, body: opts.body});
+  if (!r.ok){ throw new Error(await r.text() || String(r.status)); }
+  var txt = await r.text();
+  return txt ? JSON.parse(txt) : null;
+}
+
+async function loadPosts(){
+  try{
+    posts = await api('/rest/v1/posts?select=*&order=created_at.desc') || [];
+  }catch(e){
+    posts = [];
+    $('list').innerHTML = '<p class="empty">Yazılar yüklenemedi. Sayfayı yenileyin.</p>';
+    return;
+  }
+  renderHome();
+  renderEditorList();
+}
+
+async function write(fn){
+  try{ await fn(); return true; }
+  catch(e){
+    setMsg('İşlem başarısız. Oturum süresi dolmuş olabilir, çıkış yapıp tekrar giriş yapın.', true);
+    return false;
+  }
+}
+
+/* ---- Görünümler ---- */
+function show(v){
+  ['home','read','editor'].forEach(function(n){ $(n).hidden = (n !== v); });
+  window.scrollTo(0,0);
+}
+
+/* ---- Ana sayfa ---- */
+function renderChips(){
+  var all = ['Tümü'].concat(CATS);
+  $('chips').innerHTML = all.map(function(c){
+    return '<button class="chip" type="button" data-cat="'+esc(c)+'" aria-pressed="'+(c===currentCat)+'">'+esc(c)+'</button>';
+  }).join('');
+}
+
+function card(p, big){
+  var ex = p.body.slice(0,140) + (p.body.length > 140 ? '…' : '');
+  return '<article class="post'+(big?' big':'')+'" role="button" tabindex="0" data-id="'+p.id+'">'
+    + '<p class="meta">'+esc(p.cat)+' · '+esc(dateOf(p))+'</p>'
+    + '<h3>'+esc(p.title)+'</h3>'
+    + '<p class="excerpt">'+esc(ex)+'</p></article>';
+}
+
+function renderHome(){
+  renderChips();
+  var q = lower(($('q').value || '').trim());
+  var filtering = q !== '' || currentCat !== 'Tümü';
+
+  var featured = posts.filter(function(p){ return p.featured; })[0];
+  $('featured').innerHTML = (!filtering && featured)
+    ? '<div class="feature"><p class="label">Haftanın yazısı</p>'
+      + '<h3 style="font-size:2rem">'+esc(featured.title)+'</h3>'
+      + '<p class="meta">'+esc(featured.cat)+' · '+esc(dateOf(featured))+'</p>'
+      + '<div class="body">'+esc(featured.body)+'</div></div>'
+    : '';
+
+  var soz = posts.filter(function(p){ return p.cat === 'Söz'; })[0];
+  $('quote').innerHTML = (!filtering && soz)
+    ? '<section class="quote"><p class="label">Haftanın sözü</p><blockquote>'+esc(soz.body)+'</blockquote></section>'
+    : '';
+
+  var list = posts.filter(function(p){
+    if (currentCat !== 'Tümü' && p.cat !== currentCat) return false;
+    if (!q) return true;
+    return lower(p.title + ' ' + p.body + ' ' + p.cat).indexOf(q) !== -1;
+  });
+  $('list').innerHTML = list.length
+    ? list.map(function(p){ return card(p, false); }).join('')
+    : '<p class="empty">Bu aramada yazı bulunamadı.</p>';
+}
+
+/* ---- Okuma ---- */
+function openPost(id){
+  var p = posts.filter(function(x){ return x.id === id; })[0];
+  if (!p) return;
+  $('rmeta').textContent = p.cat + ' · ' + dateOf(p);
+  $('rtitle').textContent = p.title;
+  $('rbody').textContent = p.body;
+  show('read');
+}
+
+/* ---- Editör ---- */
+function fillCats(){
+  $('c').innerHTML = CATS.map(function(c){ return '<option>'+esc(c)+'</option>'; }).join('');
+}
+function setMsg(t, err){ $('fmsg').textContent = t; $('fmsg').className = 'msg' + (err ? ' err' : ''); }
+function disarm(){ armed = false; $('del').textContent = 'Sil'; }
+
+function fillForm(p){
+  editing = p ? p.id : null;
+  $('t').value = p ? p.title : '';
+  $('c').value = p ? p.cat : CATS[0];
+  $('b').value = p ? p.body : '';
+  disarm();
+  setMsg('');
+  renderEditorList();
+}
+
+function renderEditorList(){
+  $('ed-list').innerHTML = posts.length
+    ? posts.map(function(p){
+        return '<button type="button" data-ed="'+p.id+'">'+(p.featured?'★ ':'')+esc(p.title)+' <span class="meta">— '+esc(p.cat)+'</span></button>';
+      }).join('')
+    : '<p class="empty">Henüz yazı yok.</p>';
+}
+
+function showEditor(){
+  show('editor');
+  var on = logged();
+  $('login').hidden = on;
+  $('form').hidden = !on;
+  if (on){ fillForm(null); loadPosts(); }
+}
+
+async function login(){
+  $('lmsg').textContent = '';
+  $('lbtn').disabled = true;
+  try{
+    var r = await fetch(SUPABASE_URL + '/auth/v1/token?grant_type=password', {
+      method: 'POST',
+      headers: {apikey: SUPABASE_KEY, 'Content-Type': 'application/json'},
+      body: JSON.stringify({email: $('lemail').value.trim(), password: $('lpass').value})
+    });
+    var j = await r.json();
+    if (!r.ok || !j.access_token) throw new Error('giriş');
+    localStorage.setItem('yo-session', JSON.stringify({
+      token: j.access_token,
+      exp: Date.now() + ((j.expires_in || 3600) - 60) * 1000
+    }));
+    $('lpass').value = '';
+    showEditor();
+  }catch(e){
+    $('lmsg').textContent = 'E-posta veya şifre hatalı.';
+  }finally{
+    $('lbtn').disabled = false;
+  }
+}
+
+function logout(){
+  localStorage.removeItem('yo-session');
+  showEditor();
+}
+
+async function publish(){
+  var title = $('t').value.trim();
+  var body = $('b').value.trim();
+  if (!title || !body){ setMsg('Başlık ve metin boş olamaz.', true); return; }
+  var data = {title: title, cat: $('c').value, body: body};
+  var ok = await write(async function(){
+    if (editing){
+      await api('/rest/v1/posts?id=eq.'+editing, {method:'PATCH', body: JSON.stringify(data), headers:{Prefer:'return=minimal'}});
+    } else {
+      var res = await api('/rest/v1/posts', {method:'POST', body: JSON.stringify(data), headers:{Prefer:'return=representation'}});
+      editing = res[0].id;
+    }
+  });
+  if (!ok) return;
+  disarm();
+  setMsg('Yayımlandı.');
+  await loadPosts();
+}
+
+async function feature(){
+  if (!editing){ setMsg('Önce yazıyı yayımlayın.', true); return; }
+  var ok = await write(async function(){
+    await api('/rest/v1/posts?id=gt.0', {method:'PATCH', body: JSON.stringify({featured:false}), headers:{Prefer:'return=minimal'}});
+    await api('/rest/v1/posts?id=eq.'+editing, {method:'PATCH', body: JSON.stringify({featured:true}), headers:{Prefer:'return=minimal'}});
+  });
+  if (!ok) return;
+  setMsg('Haftanın yazısı olarak öne çıkarıldı.');
+  await loadPosts();
+}
+
+async function del(){
+  if (!editing){ fillForm(null); return; }
+  if (!armed){
+    armed = true;
+    $('del').textContent = 'Emin misiniz? Tekrar tıklayın';
+    setTimeout(disarm, 4000);
+    return;
+  }
+  var ok = await write(function(){
+    return api('/rest/v1/posts?id=eq.'+editing, {method:'DELETE', headers:{Prefer:'return=minimal'}});
+  });
+  if (!ok) return;
+  fillForm(null);
+  setMsg('Yazı silindi.');
+  await loadPosts();
+}
+
+/* ---- Olaylar ---- */
+fillCats();
+loadPosts();
+
+$('q').addEventListener('input', renderHome);
+$('chips').addEventListener('click', function(e){
+  var b = e.target.closest('[data-cat]'); if (!b) return;
+  currentCat = b.getAttribute('data-cat');
+  renderHome();
+});
+function openFromEvent(e){
+  var el = e.target.closest('[data-id]'); if (!el) return;
+  openPost(Number(el.getAttribute('data-id')));
+}
+$('home').addEventListener('click', openFromEvent);
+$('home').addEventListener('keydown', function(e){ if (e.key === 'Enter') openFromEvent(e); });
+$('home-btn').addEventListener('click', function(){ show('home'); renderHome(); });
+$('back').addEventListener('click', function(){ show('home'); });
+$('edit-btn').addEventListener('click', showEditor);
+$('lbtn').addEventListener('click', login);
+$('lpass').addEventListener('keydown', function(e){ if (e.key === 'Enter') login(); });
+$('logout').addEventListener('click', logout);
+$('pub').addEventListener('click', publish);
+$('del').addEventListener('click', del);
+$('feat').addEventListener('click', feature);
+$('new').addEventListener('click', function(){ fillForm(null); });
+$('ed-list').addEventListener('click', function(e){
+  var b = e.target.closest('[data-ed]'); if (!b) return;
+  var id = Number(b.getAttribute('data-ed'));
+  fillForm(posts.filter(function(p){ return p.id === id; })[0] || null);
+});
+</script>
+</body>
+</html>
