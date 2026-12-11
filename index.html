@@ -64,11 +64,12 @@ header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:s
 .hl{background:#d93030;color:#fff;font-weight:700;border-radius:4px;padding:0 4px}
 #list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #list .post{margin:0;min-width:0;padding-bottom:40px}
-#list .post h3{font-size:1.25rem}
+#list .post h3{font-size:1.15rem;overflow-wrap:anywhere}
 @media (min-width:760px){#list{grid-template-columns:repeat(4,1fr)}}
 .excerpt{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;font-size:.95rem}
 .heart{position:absolute;right:10px;bottom:8px;background:none;border:0;color:var(--muted);font:inherit;font-size:.9rem;cursor:pointer;padding:2px 4px}
 .heart.on{color:#e5484d}
+body.rd{background:url("arka.jpg") center top/cover no-repeat,var(--bg)}
 .panel{border:1px solid var(--line);background:var(--card);border-radius:6px;padding:20px}
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .field span{font-size:.85rem;color:var(--muted)}
@@ -219,6 +220,7 @@ async function write(fn){
 var homeScrollY = 0;
 function show(v, keep){
   ['home','read','editor'].forEach(function(n){ $(n).hidden = (n !== v); });
+  document.body.classList.toggle('rd', v === 'read');
   if (!keep) window.scrollTo(0,0);
 }
 
